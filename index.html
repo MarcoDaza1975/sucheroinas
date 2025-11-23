@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SistemaHeroinas - POS / Ventas</title>
+  <style>
+    body { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin:0; background:#f5f6f8; }
+    .container { max-width: 960px; margin: 20px auto; padding: 16px; }
+    nav a { margin-right:12px; font-weight:600; text-decoration:none; color:#2c3e50; }
+    .card { background:#fff; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,.08); padding:16px; margin-top:12px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .row > * { flex:1; min-width:220px; }
+    label { display:block; font-weight:600; margin-bottom:6px; }
+    input, select, button { width:100%; padding:10px 12px; border:1px solid #dcdcdc; border-radius:8px; font-size:16px; background:#fff; }
+    button { background:#2563eb; color:#fff; border:none; cursor:pointer; font-weight:700; }
+    button.secondary { background:#6b7280; }
+    .badge { display:inline-flex; align-items:center; gap:8px; font-weight:700; border-radius:999px; padding:6px 10px; border:1px solid rgba(0,0,0,.06); }
+    .dot { width:8px; height:8px; border-radius:999px; }
+    .dot-blue { background:#2563eb; }
+    .muted { color:#6b7280; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="index.html"><b>POS / Ventas</b></a>
+      <a href="caja.html">Caja</a>
+    </nav>
+
+    <h1>POS / Ventas</h1>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="vendedor-nombre">Vendedor (definido en Caja)</label>
+          <input id="vendedor-nombre" placeholder="Se define en Caja" readonly />
+          <div class="muted">Este campo se sincroniza desde <b>Caja</b> cuando abres turno.</div>
+        </div>
+        <div style="flex:0 0 220px;">
+          <label>&nbsp;</label>
+          <span id="badge-vendedor" class="badge"><span class="dot dot-blue"></span><span>Sin vendedor</span></span>
+        </div>
+        <div style="flex:0 0 220px;">
+          <label>&nbsp;</label>
+          <a href="caja.html"><button class="secondary">Abrir turno en Caja</button></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aquí iría tu UI de productos, carrito, etc.  -->
+    <div class="card" style="margin-top:16px;">
+      <h3>Estado de Caja</h3>
+      <div id="estado-caja" class="muted">Turno: <span id="estado-turno">desconocido</span></div>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script>
+    // ==== PEGA AQUÍ TU FIREBASE CONFIG ====
+    // const firebaseConfig = { ... };
+  	const firebaseConfig = {
+  apiKey: "AIzaSyBGVX2cD28r9P2GiY3x6dhUN7dDqJxHAYI",
+  authDomain: "sistema-heroinas.firebaseapp.com",
+  projectId: "sistema-heroinas",
+  storageBucket: "sistema-heroinas.firebasestorage.app",
+  messagingSenderId: "90790241897",
+  appId: "1:90790241897:web:855a55f4991ebed9f8e4f8"
+};
+
+    const vendedorNombreInput = document.getElementById('vendedor-nombre');
+    const badgeVendedor = document.getElementById('badge-vendedor');
+    const estadoTurno = document.getElementById('estado-turno');
+
+    function renderVendedor(nombre) {
+      vendedorNombreInput.value = nombre || '';
+      badgeVendedor.innerHTML = `<span class="dot dot-blue"></span><span>${nombre ? 'Vendedor: ' + nombre : 'Sin vendedor'}</span>`;
+    }
+
+    function renderTurno(estado) {
+      estadoTurno.textContent = estado || 'desconocido';
+    }
+
+    // Precarga desde localStorage al abrir POS
+    document.addEventListener('DOMContentLoaded', () => {
+      const vLS = localStorage.getItem('vendedorActivo') || '';
+      renderVendedor(vLS);
+      renderTurno(localStorage.getItem('turnoCajaEstado') || 'cerrado');
+    });
+
+    // Escucha cambios en caliente (otra pestaña/caja.html)
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'vendedorActivo') renderVendedor(e.newValue || '');
+      if (e.key === 'turnoCajaEstado') renderTurno(e.newValue || 'cerrado');
+    });
+
+    // (Opcional) Bloquear finalización de venta si no hay turno abierto o vendedor
+    function ensureCajaAbierta() {
+      const vendedor = localStorage.getItem('vendedorActivo') || '';
+      const estado = localStorage.getItem('turnoCajaEstado') || 'cerrado';
+      if (!vendedor || estado !== 'abierto') {
+        alert('No hay vendedor activo o el turno no está abierto en Caja. Abre turno en caja.html.');
+        return false;
+      }
+      return true;
+    }
+    // Llama a ensureCajaAbierta() antes de confirmar una venta real.
+  </script>
+</body>
+</html>
