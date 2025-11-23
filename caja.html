@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SistemaHeroinas - Caja</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; background-color: #f4f7f9; display: flex; min-height: 100vh; font-size: 14px; }
+    .sidebar { width: 60px; background-color: #2c3e50; }
+    .main-container { width: 100%; padding: 30px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+    nav { width:100%; max-width: 960px; margin-bottom:10px; }
+    nav a { margin-right:12px; font-weight:600; text-decoration:none; color:#2c3e50; }
+    .module-box { background-color: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 740px; margin-bottom: 30px; }
+    h1, h2 { color: #2c3e50; text-align: center; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+    .form-group input, .form-group select, .form-group datalist { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; background-color: #fff; }
+    button { padding: 12px 16px; background-color: #27ae60; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+    .btn-cerrar { background-color: #e74c3c; width: 100%; }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; justify-content: flex-end; margin-top:16px; }
+    #status-message { text-align: center; font-size: 18px; font-weight: bold; padding: 20px; border-radius: 8px; }
+    .status-open { color: #27ae60; background-color: #eafaf1; }
+    .status-closed { color: #c0392b; background-color: #fdeded; }
+    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 16px; border-bottom: 1px solid #eee; }
+    .summary-row.sub-header { font-weight: bold; color: #34495e; margin-top: 10px; border-bottom: 2px solid #34495e; }
+    .summary-row.total { font-weight: bold; font-size: 20px; color: #c0392b; margin-top: 15px; border-top: 2px solid #c0392b; padding-top: 10px; }
+    .summary-meta { font-size: 13px; opacity: .8; margin-bottom: 8px; }
+    .diferencia-sobrante { color: #27ae60; }
+    .diferencia-faltante { color: #c0392b; }
+
+    /* SEMÁFORO */
+    .badge { display:inline-flex; align-items:center; gap:8px; font-weight:700; border-radius:999px; padding:8px 12px; border:1px solid rgba(0,0,0,.06); }
+    .dot { width:10px; height:10px; border-radius:999px; display:inline-block; }
+    .estado-verde  { background:#eafaf1; color:#1e8449; }
+    .estado-amarillo { background:#fff8e6; color:#b9770e; }
+    .estado-rojo { background:#fdeded; color:#922b21; }
+    .dot-verde { background:#27ae60; }
+    .dot-amarillo { background:#f1c40f; }
+    .dot-rojo { background:#e74c3c; }
+
+    .config-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:10px; }
+    .config-help { font-size:12px; opacity:.75; margin-top:4px; }
+
+    @media print {
+      .sidebar, .btn-row, #apertura-box, #movimiento-box, nav { display: none !important; }
+      body { background:#fff; }
+      .module-box { box-shadow:none; border:1px solid #ddd; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar"></div>
+  <div class="main-container">
+    <nav>
+      <a href="index.html">POS / Ventas</a>
+      <a href="caja.html"><b>Caja</b></a>
+    </nav>
+
+    <h1>Gestión de Caja</h1>
+
+    <div id="turno-status-box" class="module-box">
+      <h2>Estado del Turno</h2>
+      <div id="status-message" class="status-closed">Turno Cerrado</div>
+      <div id="status-vendedor" class="summary-meta"></div>
+    </div>
+
+    <div id="apertura-box" class="module-box">
+      <h2>1. Abrir Turno</h2>
+      <div class="form-group">
+        <label for="vendedor-nombre">Vendedor</label>
+        <input list="lista-vendedores" id="vendedor-nombre" placeholder="Ej: Ana Pérez" autocomplete="off" />
+        <datalist id="lista-vendedores"></datalist>
+      </div>
+      <div class="form-group">
+        <label for="monto-inicial">Monto Inicial (Bs.)</label>
+        <input type="number" id="monto-inicial" placeholder="Ej: 100.00" />
+      </div>
+      <button id="abrir-turno-btn" style="width:100%;">Abrir Turno</button>
+    </div>
+
+    <div id="movimiento-box" class="module-box" style="display:none;">
+      <h2>2. Registrar Movimiento</h2>
+      <div class="summary-meta" id="movimiento-vendedor-meta"></div>
+      <div class="form-group">
+        <label for="tipo-movimiento">Tipo de Movimiento</label>
+        <select id="tipo-movimiento">
+          <option value="Egreso">Egreso (Gasto)</option>
+          <option value="Ingreso">Ingreso (Extra)</option>
+        </select>
+      </div>
+      <div class="form-group" id="cuenta-contable-group">
+        <label for="cuenta-contable">Cuenta Contable (Categoría)</label>
+        <select id="cuenta-contable"><option>Cargando...</option></select>
+      </div>
+      <div class="form-group">
+        <label for="monto-movimiento">Monto (Bs.)</label>
+        <input type="number" id="monto-movimiento" placeholder="0.00" />
+      </div>
+      <div class="form-group">
+        <label for="descripcion-movimiento">Nota / Descripción Adicional (Opcional)</label>
+        <input type="text" id="descripcion-movimiento" placeholder="Ej: Taxi para entrega" />
+      </div>
+      <button id="registrar-movimiento-btn">Registrar Movimiento</button>
+      <hr style="margin: 30px 0;">
+      <button id="iniciar-cierre-btn" class="btn-cerrar">Iniciar Cierre de Caja</button>
+    </div>
+
+    <div id="cierre-box" class="module-box" style="display:none;">
+      <h2>3. Cierre de Caja (Arqueo)</h2>
+
+      <div class="form-group">
+        <label>Configuración de tolerancias (semáforo)</label>
+        <div class="config-grid">
+          <div>
+            <label for="tol-verde">Tolerancia Verde (± Bs.)</label>
+            <input type="number" id="tol-verde" step="0.01" value="1.00"/>
+            <div class="config-help">Dentro de ± este valor se considera <b>VERDE</b>.</div>
+          </div>
+          <div>
+            <label for="tol-amarillo">Tolerancia Amarillo (± Bs.)</label>
+            <input type="number" id="tol-amarillo" step="0.01" value="5.00"/>
+            <div class="config-help">Sobre verde y hasta ± este valor es <b>AMARILLO</b>.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cierre-meta" class="summary-meta"></div>
+      <div id="cierre-summary">Calculando...</div>
+
+      <div class="form-group" style="margin-top:20px;">
+        <label for="monto-real" style="font-weight:bold;">Efectivo Real Contado en Caja (Bs.)</label>
+        <input type="number" id="monto-real" placeholder="Ingrese el total contado" style="font-size:18px; text-align:right;" />
+      </div>
+
+      <div id="semaforo-container" style="margin:10px 0;"></div>
+      <div id="diferencia-container"></div>
+
+      <div class="btn-row">
+        <button id="btn-imprimir" title="Imprimir">🖨️ Imprimir</button>
+        <button id="btn-exportar" title="Exportar PDF">📄 Exportar PDF</button>
+        <button id="confirmar-cierre-btn" class="btn-cerrar" style="flex:1;">Confirmar y Cerrar Turno</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <!-- Exportación a PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    // ==== PEGA AQUÍ TU FIREBASE CONFIG ====
+    // const firebaseConfig = { ... };
+    	const firebaseConfig = {
+  apiKey: "AIzaSyBGVX2cD28r9P2GiY3x6dhUN7dDqJxHAYI",
+  authDomain: "sistema-heroinas.firebaseapp.com",
+  projectId: "sistema-heroinas",
+  storageBucket: "sistema-heroinas.firebasestorage.app",
+  messagingSenderId: "90790241897",
+  appId: "1:90790241897:web:855a55f4991ebed9f8e4f8"
+};
+
+    // --- REFERENCIAS ---
+    const statusMessage = document.getElementById('status-message'),
+          statusVendedor = document.getElementById('status-vendedor'),
+          aperturaBox = document.getElementById('apertura-box'),
+          movimientoBox = document.getElementById('movimiento-box'),
+          vendedorNombreInput = document.getElementById('vendedor-nombre'),
+          listaVendedores = document.getElementById('lista-vendedores'),
+          movimientoVendedorMeta = document.getElementById('movimiento-vendedor-meta'),
+          montoInicialInput = document.getElementById('monto-inicial'),
+          abrirTurnoBtn = document.getElementById('abrir-turno-btn'),
+          tipoMovimientoSelect = document.getElementById('tipo-movimiento'),
+          cuentaContableGroup = document.getElementById('cuenta-contable-group'),
+          cuentaContableSelect = document.getElementById('cuenta-contable'),
+          montoMovimientoInput = document.getElementById('monto-movimiento'),
+          descripcionMovimientoInput = document.getElementById('descripcion-movimiento'),
+          registrarMovimientoBtn = document.getElementById('registrar-movimiento-btn'),
+          iniciarCierreBtn = document.getElementById('iniciar-cierre-btn'),
+          cierreBox = document.getElementById('cierre-box'),
+          cierreMeta = document.getElementById('cierre-meta'),
+          cierreSummary = document.getElementById('cierre-summary'),
+          montoRealInput = document.getElementById('monto-real'),
+          diferenciaContainer = document.getElementById('diferencia-container'),
+          semaforoContainer = document.getElementById('semaforo-container'),
+          confirmarCierreBtn = document.getElementById('confirmar-cierre-btn'),
+          btnImprimir = document.getElementById('btn-imprimir'),
+          btnExportar = document.getElementById('btn-exportar'),
+          tolVerdeInput = document.getElementById('tol-verde'),
+          tolAmarilloInput = document.getElementById('tol-amarillo');
+
+    // --- ESTADO GLOBAL ---
+    let turnoActivoId = null, montoInicialTurno = 0, fechaAperturaTurno = null, saldoTeorico = 0;
+    let reporteFinal = {};
+    let vendedorActivo = '';
+
+    // --- EVENTOS ---
+    abrirTurnoBtn.addEventListener('click', abrirTurno);
+    registrarMovimientoBtn.addEventListener('click', registrarMovimiento);
+    iniciarCierreBtn.addEventListener('click', iniciarCierre);
+    montoRealInput.addEventListener('input', calcularDiferencia);
+    confirmarCierreBtn.addEventListener('click', confirmarCierre);
+    btnImprimir.addEventListener('click', () => window.print());
+    btnExportar.addEventListener('click', exportarPDF);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      cargarCuentasContables();
+      cargarVendedores();
+    });
+
+    tipoMovimientoSelect.addEventListener('change', () => {
+      cuentaContableGroup.style.display = tipoMovimientoSelect.value === 'Egreso' ? 'block' : 'none';
+    });
+
+    async function cargarCuentasContables() {
+      try {
+        const snapshot = await db.collection('cuentas_contables').get();
+        cuentaContableSelect.innerHTML = '<option value="">-- Seleccione una cuenta --</option>';
+        snapshot.forEach(doc => {
+          if (doc.data().tipo === 'Gasto Operativo') {
+            const option = document.createElement('option');
+            option.value = doc.id;
+            option.textContent = doc.data().nombre;
+            cuentaContableSelect.appendChild(option);
+          }
+        });
+      } catch (e) { console.error("Error cargando cuentas", e); }
+    }
+
+    async function cargarVendedores() {
+      try {
+        const snap = await db.collection('vendedores').get();
+        listaVendedores.innerHTML = '';
+        snap.forEach(doc => {
+          const v = doc.data();
+          const opt = document.createElement('option');
+          opt.value = v.nombre || doc.id;
+          listaVendedores.appendChild(opt);
+        });
+      } catch (e) { /* si no hay colección, se escribirá manualmente */ }
+    }
+
+    async function abrirTurno() {
+      const vendedor = (vendedorNombreInput.value || '').trim();
+      if (!vendedor) return alert('Seleccione o escriba el nombre del vendedor.');
+      const monto = parseFloat(montoInicialInput.value);
+      if (isNaN(monto) || monto < 0) return alert("Monto inicial inválido.");
+
+      abrirTurnoBtn.disabled = true;
+      try {
+        const fechaApertura = new Date();
+        const turnoRef = await db.collection('turnos_caja').add({
+          fecha_apertura: firebase.firestore.Timestamp.fromDate(fechaApertura),
+          monto_inicial: monto,
+          vendedor: vendedor,
+          estado: 'abierto'
+        });
+
+        turnoActivoId = turnoRef.id;
+        vendedorActivo = vendedor;
+        montoInicialTurno = monto;
+        fechaAperturaTurno = fechaApertura;
+
+        // SYNC para index.html
+        localStorage.setItem('vendedorActivo', vendedorActivo);
+        localStorage.setItem('turnoCajaEstado', 'abierto');
+        localStorage.setItem('turnoActivoId', turnoActivoId);
+
+        actualizarUIEstadoTurno(true);
+      } catch (e) {
+        console.error(e);
+        abrirTurnoBtn.disabled = false;
+      }
+    }
+
+    async function registrarMovimiento() {
+      const tipoMovimiento = tipoMovimientoSelect.value;
+      const monto = parseFloat(montoMovimientoInput.value);
+      const cuentaId = cuentaContableSelect.value;
+      const cuentaNombre = (cuentaId) ? cuentaContableSelect.options[cuentaContableSelect.selectedIndex].text : '';
+      const desc = descripcionMovimientoInput.value.trim();
+
+      if (isNaN(monto) || monto <= 0) return alert("Ingrese un monto válido.");
+      if (tipoMovimiento === 'Egreso' && cuentaId === '') return alert("Seleccione una cuenta contable para el gasto.");
+
+      registrarMovimientoBtn.disabled = true;
+      try {
+        await db.collection('movimientos_caja').add({
+          id_turno: turnoActivoId,
+          fecha_hora: firebase.firestore.FieldValue.serverTimestamp(),
+          tipo_movimiento: tipoMovimiento,
+          id_cuenta_contable: cuentaId,
+          nombre_cuenta: cuentaNombre,
+          monto: monto,
+          descripcion: desc,
+          vendedor: vendedorActivo
+        });
+        alert(`${tipoMovimiento} registrado.`);
+        montoMovimientoInput.value = '';
+        descripcionMovimientoInput.value = '';
+        cuentaContableSelect.value = '';
+      } catch (e) { console.error(e); }
+      registrarMovimientoBtn.disabled = false;
+    }
+
+    async function iniciarCierre() {
+      movimientoBox.style.display = 'none';
+      cierreBox.style.display = 'block';
+      cierreSummary.innerHTML = 'Calculando totales del turno...';
+      document.getElementById('cierre-meta').textContent = `Vendedor: ${vendedorActivo || '-'}`;
+
+      try {
+        let ventasSnapshot;
+        try {
+          ventasSnapshot = await db.collection('ventas')
+            .where('fecha_hora', '>=', fechaAperturaTurno)
+            .where('vendedor', '==', vendedorActivo)
+            .get();
+        } catch (qerr) {
+          ventasSnapshot = await db.collection('ventas')
+            .where('fecha_hora', '>=', fechaAperturaTurno)
+            .get();
+        }
+
+        let totalVentasEfectivo = 0, totalVentasQR = 0, totalVentasTarjeta = 0, totalDescuentos = 0;
+        const vendedorFields = ['vendedor', 'vendedor_nombre', 'seller', 'cajero', 'usuario'];
+
+        for (const ventaDoc of ventasSnapshot.docs) {
+          const v = ventaDoc.data();
+          const ventaTieneVendedor = vendedorFields.some(k => (v[k] || '').toString().trim().toLowerCase() === (vendedorActivo||'').toLowerCase());
+          const filtroPasa = ventasSnapshot.query?._queryOptions?.fieldFilters?.some?.(ff => ff.field?.segments?.[0] === 'vendedor') ? true : (ventaTieneVendedor || vendedorActivo === '');
+          if (!filtroPasa) continue;
+
+          totalDescuentos += Number(v.descuento) || 0;
+
+          const pagosSnapshot = await ventaDoc.ref.collection('pagos').get();
+          pagosSnapshot.forEach(pagoDoc => {
+            const pago = pagoDoc.data();
+            const monto = Number(pago.monto) || 0;
+            if (pago.metodo === 'Efectivo') totalVentasEfectivo += monto;
+            else if (pago.metodo === 'QR') totalVentasQR += monto;
+            else if (pago.metodo === 'Tarjeta') totalVentasTarjeta += monto;
+          });
+        }
+
+        const movsSnapshot = await db.collection('movimientos_caja').where('id_turno', '==', turnoActivoId).get();
+        let otrosIngresos = 0, totalEgresos = 0;
+        movsSnapshot.forEach(doc => {
+          const mov = doc.data();
+          if (mov.tipo_movimiento === 'Ingreso') otrosIngresos += Number(mov.monto) || 0;
+          else if (mov.tipo_movimiento === 'Egreso') totalEgresos += Number(mov.monto) || 0;
+        });
+
+        const ventasTotales = totalVentasEfectivo + totalVentasQR + totalVentasTarjeta;
+        const ventasNetasDespuesDescuentos = ventasTotales - totalDescuentos;
+        const ventasNetasDespuesGastos = ventasNetasDespuesDescuentos - totalEgresos;
+
+        saldoTeorico = ventasNetasDespuesGastos
+                     + (Number(montoInicialTurno) || 0)
+                     - totalVentasQR
+                     - totalVentasTarjeta;
+
+        reporteFinal = {
+          vendedor: vendedorActivo,
+          totalVentasEfectivo,
+          totalVentasQR,
+          totalVentasTarjeta,
+          totalDescuentos,
+          ventasTotales,
+          ventasNetasDespuesDescuentos,
+          totalEgresos,
+          ventasNetasDespuesGastos,
+          montoInicialTurno: Number(montoInicialTurno) || 0,
+          saldoTeoricoEfectivo: saldoTeorico,
+          otrosIngresos
+        };
+
+        cierreSummary.innerHTML = `
+          <div class="summary-row"><span>Vendedor:</span> <span>${vendedorActivo}</span></div>
+          <div class="summary-row"><span>(+) Ventas Totales:</span> <span>Bs. ${ventasTotales.toFixed(2)}</span></div>
+          <div class="summary-row"><span>(-) Descuentos Otorgados:</span> <span>(Bs. ${totalDescuentos.toFixed(2)})</span></div>
+          <div class="summary-row sub-header"><span>VENTAS NETAS (después de desc.):</span> <span>Bs. ${ventasNetasDespuesDescuentos.toFixed(2)}</span></div>
+          <div class="summary-row" style="margin-top:12px;"><span>(-) Egresos (Gastos):</span> <span>(Bs. ${totalEgresos.toFixed(2)})</span></div>
+          <div class="summary-row sub-header"><span>VENTAS NETAS (después de gastos):</span> <span>Bs. ${ventasNetasDespuesGastos.toFixed(2)}</span></div>
+          <div class="summary-row" style="margin-top:12px;"><span>(+) Monto Inicial:</span> <span>Bs. ${(Number(montoInicialTurno)||0).toFixed(2)}</span></div>
+          <div class="summary-row"><span>(-) Ventas por QR (no efectivo):</span> <span>(Bs. ${totalVentasQR.toFixed(2)})</span></div>
+          <div class="summary-row"><span>(-) Ventas por Tarjeta (no efectivo):</span> <span>(Bs. ${totalVentasTarjeta.toFixed(2)})</span></div>
+          <div class="summary-row total"><span>SALDO TEÓRICO EFECTIVO EN CAJA:</span> <span>Bs. ${saldoTeorico.toFixed(2)}</span></div>
+          <div class="summary-row" style="font-size:12px; opacity:.8; border-bottom:0; margin-top:8px;">
+            Nota: “Otros Ingresos” no participan en el saldo teórico (criterio de negocio).
+          </div>
+        `;
+
+        calcularDiferencia(); // actualiza semáforo si ya capturaste monto
+      } catch(e) {
+        console.error("Error detallado:", e);
+        cierreSummary.innerHTML = 'Error al calcular totales.';
+      }
+    }
+
+    function calcularDiferencia() {
+      const montoReal = parseFloat(montoRealInput.value);
+      if (isNaN(montoReal)) { diferenciaContainer.innerHTML = ''; semaforoContainer.innerHTML = ''; return; }
+
+      const diferencia = montoReal - saldoTeorico;
+      const tolVerde = Math.max(0, parseFloat(tolVerdeInput.value) || 0);
+      const tolAmarillo = Math.max(tolVerde, parseFloat(tolAmarilloInput.value) || tolVerde);
+
+      const absDiff = Math.abs(diferencia);
+      let badgeClass = 'estado-verde', dotClass = 'dot-verde', texto = 'CUADRADO';
+      if (absDiff <= tolVerde) {
+        badgeClass = 'estado-verde'; dotClass = 'dot-verde'; texto = 'CUADRADO';
+      } else if (absDiff <= tolAmarillo) {
+        badgeClass = 'estado-amarillo'; dotClass = 'dot-amarillo'; texto = 'REVISAR';
+      } else {
+        badgeClass = 'estado-rojo'; dotClass = 'dot-rojo'; texto = (diferencia > 0 ? 'SOBRANTE ALTO' : 'FALTANTE ALTO');
+      }
+
+      semaforoContainer.innerHTML = `
+        <div class="badge ${badgeClass}">
+          <span class="dot ${dotClass}"></span>
+          <span>Estado: ${texto}</span>
+          <span style="opacity:.75;font-weight:600;">(±V:${tolVerde.toFixed(2)} / ±A:${tolAmarillo.toFixed(2)})</span>
+        </div>`;
+
+      const clase = diferencia >= 0.01 ? 'diferencia-sobrante' : (diferencia <= -0.01 ? 'diferencia-faltante' : '');
+      const etiqueta = diferencia >= 0.01 ? 'SOBRANTE' : (diferencia <= -0.01 ? 'FALTANTE' : 'CUADRADO');
+      diferenciaContainer.innerHTML = `
+        <div class="summary-row total"><span class="${clase}">Diferencia (${etiqueta}):</span><span class="${clase}">Bs. ${diferencia.toFixed(2)}</span></div>`;
+    }
+
+    async function confirmarCierre() {
+      const montoReal = parseFloat(montoRealInput.value);
+      if (isNaN(montoReal)) return alert("Ingrese el monto real contado.");
+      confirmarCierreBtn.disabled = true;
+      try {
+        const diferencia = montoReal - saldoTeorico;
+        const batch = db.batch();
+        const turnoRef = db.collection('turnos_caja').doc(turnoActivoId);
+
+        batch.update(turnoRef, {
+          estado: 'cerrado',
+          fecha_cierre: firebase.firestore.FieldValue.serverTimestamp(),
+          vendedor: vendedorActivo,
+          monto_final_teorico: Number(saldoTeorico) || 0,
+          monto_final_real: Number(montoReal) || 0,
+          diferencia: Number(diferencia) || 0,
+          tol_verde: Math.max(0, parseFloat(tolVerdeInput.value) || 0),
+          tol_amarillo: Math.max(0, parseFloat(tolAmarilloInput.value) || 0),
+          ...reporteFinal
+        });
+
+        if (Math.abs(diferencia) > 0.01) {
+          const tipo = diferencia > 0 ? 'Ajuste Ingreso' : 'Ajuste Egreso';
+          const nombreCuenta = diferencia > 0 ? 'Sobrante de Caja' : 'Faltante de Caja';
+          const ajusteRef = db.collection('movimientos_caja').doc();
+          batch.set(ajusteRef, {
+            id_turno: turnoActivoId,
+            fecha_hora: firebase.firestore.FieldValue.serverTimestamp(),
+            tipo_movimiento: tipo,
+            nombre_cuenta: nombreCuenta,
+            monto: Math.abs(Number(diferencia) || 0),
+            descripcion: 'Ajuste automático por cierre de turno.',
+            vendedor: vendedorActivo
+          });
+        }
+
+        const cierreRef = db.collection('cierres_turno').doc();
+        batch.set(cierreRef, {
+          id_turno: turnoActivoId,
+          fecha_cierre: firebase.firestore.FieldValue.serverTimestamp(),
+          vendedor: vendedorActivo,
+          ...reporteFinal,
+          monto_final_teorico: Number(saldoTeorico) || 0,
+          monto_final_real: Number(montoReal) || 0,
+          diferencia: Number(diferencia) || 0,
+          tol_verde: Math.max(0, parseFloat(tolVerdeInput.value) || 0),
+          tol_amarillo: Math.max(0, parseFloat(tolAmarilloInput.value) || 0)
+        });
+
+        await batch.commit();
+        alert("Turno cerrado y ajustado con éxito.");
+
+        // Limpieza y SYNC para POS
+        localStorage.removeItem('turnoCajaEstado');
+        // Si quieres limpiar también el vendedor, descomenta:
+        // localStorage.removeItem('vendedorActivo');
+
+        turnoActivoId = null; vendedorActivo = ''; montoInicialTurno = 0; fechaAperturaTurno = null; saldoTeorico = 0; reporteFinal = {};
+        vendedorNombreInput.value = ''; montoRealInput.value = ''; diferenciaContainer.innerHTML = ''; semaforoContainer.innerHTML = '';
+        actualizarUIEstadoTurno(false);
+      } catch(e) { console.error(e); }
+      confirmarCierreBtn.disabled = false;
+    }
+
+    async function exportarPDF() {
+      const { jsPDF } = window.jspdf || {};
+      if (!jsPDF) { alert('No se pudo cargar jsPDF.'); return; }
+      const area = document.getElementById('cierre-box');
+      const canvas = await html2canvas(area, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/png');
+
+      const pdf = new jsPDF('p', 'pt', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const imgWidth = pageWidth - 40;
+      const imgHeight = canvas.height * imgWidth / canvas.width;
+
+      if (imgHeight <= pdf.internal.pageSize.getHeight() - 40) {
+        pdf.addImage(imgData, 'PNG', 20, 20, imgWidth, imgHeight, undefined, 'FAST');
+      } else {
+        let sY = 0, remaining = canvas.height;
+        const pageCanvasHeight = Math.floor((pdf.internal.pageSize.getHeight() - 40) * canvas.width / imgWidth);
+        while (remaining > 0) {
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = Math.min(pageCanvasHeight, remaining);
+          const ctx = pageCanvas.getContext('2d');
+          ctx.drawImage(canvas, 0, sY, canvas.width, pageCanvas.height, 0, 0, canvas.width, pageCanvas.height);
+          const pageImg = pageCanvas.toDataURL('image/png');
+          if (sY !== 0) pdf.addPage();
+          pdf.addImage(pageImg, 'PNG', 20, 20, imgWidth, (pageCanvas.height * imgWidth / canvas.width), undefined, 'FAST');
+          sY += pageCanvas.height; remaining -= pageCanvas.height;
+        }
+      }
+      const nombreV = (vendedorActivo || 'Vendedor');
+      const fecha = new Date().toISOString().slice(0,10);
+      pdf.save(`cierre_caja_${nombreV}_${fecha}.pdf`);
+    }
+
+    function actualizarUIEstadoTurno(estaAbierto) {
+      statusMessage.textContent = estaAbierto ? 'Turno Abierto' : 'Turno Cerrado';
+      statusMessage.className = estaAbierto ? 'status-open' : 'status-closed';
+      statusVendedor.textContent = estaAbierto ? `Vendedor activo: ${vendedorActivo}` : '';
+      movimientoVendedorMeta.textContent = estaAbierto ? `Vendedor: ${vendedorActivo}` : '';
+      aperturaBox.style.display = estaAbierto ? 'none' : 'block';
+      movimientoBox.style.display = estaAbierto ? 'block' : 'none';
+      cierreBox.style.display = 'none';
+      cuentaContableGroup.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
